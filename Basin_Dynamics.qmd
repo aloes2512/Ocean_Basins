@@ -74,10 +74,14 @@ theme_set(
 7.  Modal analysis to separate dominant modes and potential resonances
 
 ### modified workflow
+ item 3 of planned workflow
+Fundamental Achilles' heel of applying blind, high-dimensional SSA (like retaining 40 components) to regional sub-basins: **SSA decomposes variance, not physical mechanisms.** The Mediterranean has strong inter annual red noise and a high-amplitude seasonal cycle. Rssa requires white noise.This is not achieved with changing the window length $L$ alone. This causes physical signals to smear across eigenvectors, making high-component reconstructions unstable, wiggly, and critically dependent on $L$.
 
-Fundamental Achilles' heel of applying blind, high-dimensional SSA (like retaining 40 components) to regional sub-basins: **SSA decomposes variance, not physical mechanisms.** The Mediterranean has strong interannual red noise and a high-amplitude seasonal cycle. Rssa requires white noise.This is not achieved with changing the window length $L$ alone. This causes physical signals to smear across eigenvectors, making high-component reconstructions unstable, wiggly, and critically dependent on $L$.
+solution— 1. **pre-locking the raw data to the solar irradiation *before* running SSA, and then decomposing the solar-locked trend versus the solar-locked residuals**
+ 
+SSA decomposition works with the trend however the residuals still contain strong "red noise"
 
-Possible solution— 1. **pre-locking the raw data to the solar irradiation *before* running SSA, and then decomposing the solar-locked trend versus the solar-locked residuals**
+This can be lowpass filtered using smooth.fft(f= 0.1) periods longer 17 years
 
 2.  **Stabilizes the Sigmoidal/Richards Fitting:**
 
@@ -100,10 +104,13 @@ source("Scripts/Medi_anomaly.R")
 
 ```
 
+Smooth.fft(.,f=0.1)  low-pass filtered solar locked Residuals show strong dominant periods. Still high frequency (1.8 yrs) modulation. Har3 in @fig-lngprd-resds
 
+![Solar-locked Residuals](Basin_figs/Medi_sol.residuals.ssa.png){#fig-lngprd-resds}
 
+Note:Still high frequency (1.8 yrs) modulation. Har3 in @fig-lngprd-resds
 
-![Mediterranean Anomaly Decomposed](Basin_figs/Medi.anoma.decomp.png){#fig-locked-trend} Notes:
+![Mediterranean Anomaly Decomposed](Basin_figs/Medi.anoma.decomp.png){#fig-locked-trend} 
 
 1.  Starting \~1975 the trend rises continuous but with changing slope. A first acceleration of the rise around 2000 and a second \~2010\
 2.  From 1850 to 1950 the trend is oscillating around mean value with no significant rise.
@@ -112,7 +119,7 @@ The residual @fig-locked-trend monthly values shown as grey dots is decomposed u
 
 ```{r print periods}
 #| echo: false
-natr.harmonics = pe_tibble %>%
+natr.harmonics = pe.trd_tibble %>%
   mutate(
     periods = round(periods, 1),
     moduli  = round(moduli, 3),
@@ -129,11 +136,23 @@ natr.harmonics %>%
 
 Har2 has a period of 4 years and Har3 of 5.8 years. The 5.8 years resonance corresponds well with the average 5.7 years period detected with a simple model of ENSO oscillation @burgers2005simplest
 
-The itsmr package @brockwell2016introduction was applied to eliminate seasonal effects. As seen from the SSA decomposed data components base and Har4 this is indeed not working on non stationary time series.
+![Solar Locked Trend SSA decomposed](Basin_figs/Sol.trd.harmon.png){#fig-trd-harmon}
+
+The solar locked trend is decomposed into a very long period (base: 80 years) ending in a strong deviation trend and two harmonics ~ 20 years.
+
+![Mediterranean Residuals Dominant Periods](Basin_figs/Medi_sol.residuals.ssa.png){#fig-residuals-3dominant}
+
+The dominant periods (4; 6.6; 1.8 years) derived by ssa  are low frequency modulated.
+
+
+
+
 
 The Mediterranean time series is not stationary The reconstructed dominant residual exhibit high frequency periods (base and full) are stationary up to 1975.
 
 Hence a different method has to be used to separate the harmonic components from the natural anomaly.
+
+`r print(natr.harmonics)`
 
 1.  *Richards Curve Fitting & Asymptote*
 
