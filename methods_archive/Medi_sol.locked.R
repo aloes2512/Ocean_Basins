@@ -1,3 +1,5 @@
+library(tidyverse)
+library(zoo)
 import_global.ocean <- function() {
   # Load historical dataset from external project
   Ocean_data_update <- readRDS("~/projects/Ocean_Analysis/data/Ocean_data_update.rds")
@@ -56,6 +58,7 @@ region_ts<-function(regext){
 }
 
 global.data<-import_global.ocean()
+library(terra)
 med_extent <- ext(-6, 36, 30, 46)
 Medi_anomaly=region_ts(med_extent)
 library(itsmr)
@@ -66,7 +69,7 @@ dt.mnth<-Medi_anomaly$dt.mnth
 Medi_sign=Medi_anomaly$anomaly
 fit.loess<-loess(anomaly ~ dt.mnth, span=0.25,data = Medi_anomaly)
 Medi_anomaly<-Medi_anomaly%>%
-  mutate(secular=predict(fit.loess))
+  mutate(secular.25=predict(fit.loess))
 # combine solar_monthly with ocean anomaly
 solar_mnthly=readRDS("~/projects/Ocean_Analysis/data/S_power.rds")%>%
   mutate(SI=TSI-mean(TSI))
@@ -88,23 +91,23 @@ trd.Medisolar <- lm(anomaly ~ bs(dt.mnth, knots = zero_crossing_times, degree = 
 Medi_anomaly<-Medi_anomaly%>%mutate(trend.solar=predict(trd.Medisolar))
 Medi_anomaly=Medi_anomaly%>%
   left_join(solar_mnthly,by="dt.mnth")%>%
-  dplyr::select(dt.mnth,anomaly,"Solar_Variation"=SI,secular,trend.solar)%>%
-  mutate(trd_hr.res=trend.solar-secular)
+  dplyr::select(dt.mnth,anomaly,"Solar_Variation"=SI,secular.25,trend.solar)%>%
+  mutate(difference=trend.solar-secular.25)
 
 plt.medi.trd=Medi_anomaly%>%ggplot(aes(x=dt.mnth))+
   geom_point(aes(y=anomaly),col="grey",size=0.3)+
-  geom_line(aes(y=secular,col="trend"))+
+  geom_line(aes(y=secular.25,col="trend"))+
   labs(x="",y="anomaly",title = "Mediterranean Anomaly",
-       subtitle="secular = loess.smth span=0.25 ")
+       subtitle="secular.25 = loess.smth span=0.25 ")
 Medi_anomaly%>%colnames()
 
 
 plt_Medi.solar<-Medi_anomaly%>%
   ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=trend.solar,col="trd.sol."))+
-  geom_line(aes(y=secular,col="secular"))+
-  geom_line(aes(y=trd_hr.res,col="har.part"))+
-  labs(x="",title="Mediterranean: Solar-locked-trend\nSecular Trend")
+  geom_line(aes(y=secular.25,col="secular.25"))+
+  geom_line(aes(y=difference,col="har.part"))+
+  labs(x="",title="Mediterranean: Solar-locked-trend\nsecular.25 Trend")
 
 ggsave("Basin_figs/sol.trds.png")
 saveRDS(Medi_anomaly,"data/Medi_anomaly.rds")
@@ -117,13 +120,13 @@ plt.decomp_solar.lckd<-Medi_anomaly%>%
   geom_line(aes(y=trend.solar,col="trend.solar"))+
   labs(title="Mediterranean-locked Trend",
        subtitle = "extracted with spline\n fit to solar power")
-plt.decomp_solar.lckd
+
 #===========
 # periods of trend.solar estimate
-N<-NROW(Medi_anomaly) # 2121
-trd_hr.res <-Medi_anomaly$trd_hr.res
+N<-NROW(Medi_anomaly) # 2122
+difference <-Medi_anomaly$difference
 FFT.har.trd=tibble(idx=1:N-1,
-                   spc=fft(trd_hr.res),
+                   spc=fft(difference),
                    amp=Mod(spc))
 FFT.har.trd%>%subset(idx<20)%>%
   ggplot(aes(x=idx))+
@@ -131,7 +134,7 @@ FFT.har.trd%>%subset(idx<20)%>%
   labs(x="rel.frequency",
        title="Fourier Coef. Harmonic Trend")
 FFT.max<-tibble(idx=1:N-1,spc=rep(0+0i,N),amp=Mod(spc))
-which.max(FFT.har.trd$amp) #8 22yrs 530 mnth
+
 idx.mx=FFT.har.trd%>%subset(amp>25)%>% pull(idx)
 FFT.max[idx.mx,]<-FFT.har.trd[idx.mx,]
 library(gsignal)
@@ -139,14 +142,15 @@ plt.har.comp=tibble(dt.mnth=Medi_anomaly$dt.mnth,
                     y.mx=Re(ifft(FFT.max$spc)))%>%
   ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=y.mx))+
-  labs(x=NULL,title="Harmonic Component of\n Solar Locked Trend")
+  labs(x=NULL,title="FFT Harmonic Component of\n Solar Locked Trend",
+       subtitle="FFT index 6 7 8 9 (amp> 25)")
 library(itsmr)
 # 6 max harmonics
 Medi_anomaly%>%
   ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=trend.solar,col="trd.solar"))+
   geom_line(aes(y=Re(ifft(FFT.max$spc)),col="har.part"))+
-  geom_line(aes(y=trd_hr.res,col="trd_hr.res"))+
+  geom_line(aes(y=difference,col="difference"))+
   labs(title="Mediterranean: Solar-locked-trend",
        subtitle = "low-pass-filtered extracted periods")
 #======== Decompose SSA
@@ -155,7 +159,7 @@ medi.trd<-Medi_anomaly$trend.solar
 L = floor(N/3)
 Medi.s=ssa(medi.trd,L=L)
 # 1. Compute wcor
-w <- wcor(s, groups = 1:20)
+w <- wcor(Medi.s, groups = 1:20)
 # 2. Extract matrix and convert to long-format tibble
 w_mat <- as.matrix(w)
 
@@ -180,4 +184,56 @@ ggplot(w_df, aes(x = F1, y = F2, fill = value)) +
     axis.text = element_text(size = 8),
     panel.grid = element_blank()
   )
-plot(s,type="values")
+plot(Medi.s,type="values")
+
+# Estimate periods for each candidate block separately (in years, for monthly data)
+pe_groups <- parestimate(
+  Medi.s,
+  groups = list(
+    trend_low = 1:2,
+    har_low =2:3,
+    base=1:3,
+    dec_4_7   = 4:7,
+    dec_4_8   = 4:8,
+    pair_11_12 = 11:12
+  ),
+  method = "esprit"
+)
+purrr::map(pe_groups, ~ round(.x$periods / 12, 2))
+Medi.recstr<-reconstruct(Medi.s,groups=list(
+  trend_low = 1:2,
+  base=1:3,
+  har_low=2:3,
+  dec_4_7   = 4:7,
+  dec_4_8   = 4:8,
+  pair_11_12 = 11:12
+))
+#===================
+# turning point (TP) in ssa_base comp 1:3
+base.trd<- unlist(Medi.recstr$base)
+base.slope<- c(NA,diff(base.trd))
+Medi_anomaly$base.trd<-unlist(Medi.recstr$base)
+Medi_anomaly$base.slope<-c(NA,diff(base.trd))
+max.slp=Medi_anomaly%>%arrange(desc(base.slope))%>%
+  subset(dt.mnth>1980& base.trd<1)%>%
+  dplyr::select(dt.mnth,base.trd) %>%slice(1)
+max.slp<-tibble(max.slp) # 2009 0.574
+# plott
+tibble(dt.mnth=Medi_anomaly$dt.mnth,
+       ssa.trd=unlist(Medi.recstr$trend_low),
+       ssa.har.low=unlist(Medi.recstr$har_low),
+       ssa.4_7=unlist(Medi.recstr$dec_4_7),
+       ssa_base=unlist(Medi.recstr$base),
+       ssa_11_12=unlist(Medi.recstr$pair_11_12)
+       )%>%
+  ggplot(aes(x=dt.mnth,y=ssa.trd))+
+  geom_line(col=2)+
+  geom_line(aes(y=ssa_base),col=4)+
+  geom_line(aes(y=ssa.4_7),col=3)+
+  geom_line(aes(y=ssa_11_12),col=5)+
+  #geom_line(aes(y=Re(ifft(FFT.max$spc))))+
+  geom_line(aes(y=ssa.har.low))+
+  geom_point(data=max.slp,aes(x=2009,y=0.574))+
+  labs(x=NULL,title="Solar locked trend decomposed",
+       subtitle ="dominant ssa components vs\n inverse max. ampl.FFT (black)")
+#n the present basin decomposition, discussion is restricted to the oscillatory modes visibly expressed in the reconstructed series—principally the multi-decadal (~24-year and ~41-year) structure in components 4:7—while longer-period estimates associated with the nonharmonic trend are set aside rather than interpreted as physical cycles, pending comparative analysis across distinct ocean basins
