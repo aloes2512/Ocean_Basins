@@ -141,6 +141,7 @@ ggplot(w.trd_df, aes(x = F1, y = F2, fill = trd.value)) +
     axis.text = element_text(size = 8),
     panel.grid = element_blank()
   )
+ggsave("Basin_figs/SSA_COR_matrix.Sol.trd.png")
 # 1. Extract the reconstructed trend component vector
 pairs.lst=list(trd=1:2,base =1:3,Har2=4:5,Har3=4:7,full=1:20)
 rc.Medi.trd <- reconstruct(s.trd, groups = pairs.lst

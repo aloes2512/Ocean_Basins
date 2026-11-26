@@ -67,7 +67,7 @@ dt.mnth<-Medi_anomaly$dt.mnth
 Medi_sign=Medi_anomaly$anomaly
 fit.loess<-loess(anomaly ~ dt.mnth, span=0.25,data = Medi_anomaly)
 Medi_anomaly<-Medi_anomaly%>%
-  mutate(smth.25=predict(fit.loess))
+  mutate(secular.25=predict(fit.loess))
 # combine solar_monthly with ocean anomaly
 solar_mnthly=readRDS("~/projects/Ocean_Analysis/data/S_power.rds")%>%
   mutate(SI=TSI-mean(TSI))
@@ -89,15 +89,15 @@ trd.Medisolar <- lm(anomaly ~ bs(dt.mnth, knots = zero_crossing_times, degree = 
 Medi_anomaly<-Medi_anomaly%>%mutate(trend.solar=predict(trd.Medisolar))
 Medi_anomaly=Medi_anomaly%>%
   left_join(solar_mnthly,by="dt.mnth")%>%
-  dplyr::select(dt.mnth,anomaly,"Solar_Variation"=SI,smth.25,trend.solar)%>%
-  mutate(difference=trend.solar-smth.25)
-
+  dplyr::select(dt.mnth,anomaly,"Solar_Variation"=SI,secular.25,trend.solar)%>%
+  mutate(difference=trend.solar-secular.25)
+colnames(Medi_anomaly)
 #_______
 
 N=NROW(Medi_anomaly)
 # decompose a.trend.solar & b.difference
 Trend.solar=Medi_anomaly$trend.solar
-difference=Medi_anomaly$difference
+difference=Medi_anomaly$difference # difference to smoothed anomaly
 library(Rssa)
 L=floor(N/3)
 s.trd<-ssa(Trend.solar,L)
@@ -160,6 +160,7 @@ rc.resds<- reconstruct(s.resds, groups = list( Trend.rsd=1:2,
                                                Har.rsd3=5:6,
                                                Har.rsd4=8:9,
                                                rsds.full=1:40))
+
 Trend.rc=tibble(dt.mnth=Medi_anomaly$dt.mnth,
                Trend=unlist(rc.trd$Trend),
        Har2=unlist(rc.trd$Har2),
