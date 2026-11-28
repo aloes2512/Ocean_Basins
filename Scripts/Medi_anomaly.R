@@ -221,7 +221,6 @@ ggplot(w.res_df, aes(x = F1, y = F2, fill = trd.value)) +
     panel.grid = element_blank()
   )
 
-
 # 1. Extract the reconstructed trend component vector
 pairs.lst=list(trd=1:2,base =3:4,Har2=5:6,Har3=7:10,full=1:20)
 rc.Medi.res <- reconstruct(s.res, groups = pairs.lst
