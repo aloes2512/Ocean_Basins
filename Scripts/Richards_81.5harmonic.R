@@ -134,7 +134,7 @@ summarize_period_fit <- function(fit_obj, p_val) {
     t0_est    = cf[["t0"]]
   )
 }
-# apply
+# search initial value for the period optim
 source("Scripts/Medi.sol.trd_ssa_Rich.R")
 p_val # 91.25
 fit_rich_91.period
