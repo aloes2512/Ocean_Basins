@@ -3,8 +3,9 @@
 .Rhistory
 .RData
 .Ruserdata
-.html
-.tex
+*.html
+*.tex
+*.pdf
 # Quarto / R Markdown auto-generated caches and file folders
 *_files/
 *_cache/
