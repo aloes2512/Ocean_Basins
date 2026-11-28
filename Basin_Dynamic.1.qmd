@@ -79,16 +79,16 @@ Basic assumptions made:
 ### Methodological Challenges:
 
 1.  Standard Fourier analysis is not sufficient to describe non harmonic processes
-2.  Very long periods associated with astrophysical irradiation models (Laskar) Can not be fitted using a time series of 2000 month.
+2.  Very long periods > 1000 years associated with astrophysical irradiation models @laskar2004insolation can not be fitted using a time series of 2000 month.
 3.  Climate processes with periods longer than the observed data series are not expressed as coefficients of a single Fourier frequency.
 4.  Dominant principal components of quasi harmonic need to be calculated to understand dynamic interactions.
 5.  The human effect of atmospheric emissions on the observed ocean heat content is not linear.
 
-This makes the separation of the human effect on the ocean heat contend demanding. Two methodical different approaches are combined: a. mathematical separation of principal components b. a physical model ( growth curve) to the pre-processed data. @Richards
+This makes the separation of the human effect on the ocean heat contend demanding. Two methodical different approaches are combined: a. mathematical separation of principal components b. a physical model ( growth curve) to the pre-processed data. 
 
-Secular periods of a multi-frequency signal are first separated by low-pass filtering using the smooth.fft function of the itsmr package @Weigt2025 or mgcv::gam @wood2017gam
+To get an overview secular periods of a multi-frequency signal are first separated by low-pass filtering using the smooth.fft function of the itsmr package @Weigt2025 or mgcv::gam @wood2017gam
 
-Singular Spectrum Analysis (SSA) @VautardGhil1989 is a strong method to decompose a signal which is a superposition of multiple quasi-harmonic variables. The Limitations of Blind SSA
+Singular Spectrum Analysis (SSA) @VautardGhil1989 is a strong method to decompose a signal which is a superposition of multiple quasi-harmonic variables. The Limitations of Blind SSA: If the fitted model is not represented by a single pair of components but a linear combination of the orthogonal functions gets difficult to interpret
 
 High-dimensional Singular Spectrum Analysis (SSA)—such as retaining 40 components on regional sub-basins need to be combined with a physical justified model: **SSA decomposes variance, not physical mechanisms.**
 
@@ -97,15 +97,21 @@ Semi-enclosed basins like the Mediterranean exhibit high-amplitude seasonal cycl
 ### Refined Analytical Workflow
 
 To identify and resolve potential artifacts, we implement a sequential decomposition pipeline:
--   *Regional Data Ingestion & Area-Weighted Aggregation*: Extract regional data from ocean grids and compute weighted regional time series.
--   *Solar-Locking / Baseline Removal*: Pre-lock the raw data to solar irradiation before running SSA, separating the solar-locked trend from solar-locked residuals.
-This avoids the nonlinear fittings to depend on the length of the observed monthly timeseries.
--   *Non-Linear Trend Fitting (Richards Growth Model)*: Fit sigmoidal/Richards curves exclusively to the trend baseline to capture radiative imbalance and physical limiting factors (e.g., clouds, atmospheric vapor content).
 
--   *Conservative SSA on Residuals*: Apply windowed SSA to the cleaned, low-pass filtered residuals (smooth.fft(f = 0.1) for periods $> 17$ years) using stable window lengths (e.g., $L = 360$ or $L = 480$).
+-   *Regional Data Ingestion & Area-Weighted Aggregation*: Extract regional data from ocean grids and compute weighted regional time series.
+
+-   *Solar-Locking / Baseline Removal*: Pre-lock the raw data to solar irradiation before running SSA, separating the solar-locked trend from solar-locked residuals.
+This avoids the nonlinear fittings to *depend on the length of the observed monthly timeseries*.
+
+-   *Non-Linear Trend Fitting (Richards Growth Model)*: Fit sigmoidal/Richards curves exclusively to the trend baseline to capture radiative imbalance and physical limiting factors (e.g., clouds, atmospheric vapor content,ice cover).
 
 --   *Modal Analysis & Solar Resonances*: Isolate quasi-harmonic modes and test for resonances with known solar cycles (Hale,Schwab, Gleissberg) and internal ocean-atmosphere modes (ENSO recharge oscillator).
 --   *Structural Break & Regime Shift Analysis*: Evaluate change points and temporal phase lags between global ocean anomalies and deep-convection regional basins.
+
+--   *Extract Principal Components*
+The monthly timeseries is poised by strong "noise" which can be partly eliminated separating from seasonal effects and low-pass filtering or adapting to a generalized additive model @wood2017gam and subsequent principal components analysis. An alternative method developed for climate analysis is Singular Spectum Analysis [@GhilEtAl2002]
+
+#### Revised workflow
 
 ### Data Preparation & Regional Aggregation
 
@@ -117,118 +123,34 @@ source("Scripts/Medi_anomaly.R")
 
 ```
 
-Regional ocean grid stacks are processed using area-weighted cell geometry to generate consistent sub-basin time series.
-
-### Trend Modeling & Solar-Locking
-
-The solar-locked trend isolates the long-term non-linear baseline acceleration alongside low-frequency multidecadal cycles ($91\text{-yr}$ Gleissberg-scale solar modulation, $41\text{-yr}$, $32\text{-yr}$, and $24\text{-yr}$ modes).
-
-```{r}
-#| echo: false
-#| include: false
-#| warning: false
-
-source("Scripts/Medi_sol.locked.R")
-```
+Regional ocean grid stacks are processed using area-weighted cell geometry to generate consistent sub-basin time series.The algorithms adapted to R are provided with the terra package @Hijmans2026
 
 
-![Solar Locked Trend](Basin_figs/Medi.anoma_sol.lckd.png){#fig-medi-trd fig-align="center" width="85%"}
-
-The anomaly trend can be isolated using low pass filter with the lm function and a span of 0.15. This is clean separated from the smoothed residuals (smth.res). The plot shows that the two methods separating the trend:a. locking to the solar irradiation with splines (trend.solar) and b. lowpass filtering with span = 0.15 gives nearly identical results:
 
 ![Mediterranean Trend Residual](Basin_figs/Medi.smth_trd.res.png){#fig-smth-trend-res fig-align="center" width="85%"}
 
-An alternative method is locking the values using cubic splines located at the nodes of the solar power variation (zero crossings).
-SSA decomposition of the solar-locked trend reveals that a long-term multi-decadal period of approximately 90 years (consistent with the Gleissberg solar cycle) underwent a structural break and sharp acceleration around 1975. However, underlying bidecadal-to-decadal modes persist throughout the record. Specifically, Har2 (eigenvectors 4:5) isolates an effective multi-decadal period of $30.6$ years, while expanding the subspace to Har3 (eigenvectors 4:7) resolves two distinct constituent periods at $41$ years and $24$ years.In the Mediterranean basin decomposition, discussion is restricted to the oscillatory modes visibly expressed in the reconstructed series—principally the multi-decadal (~24-year and ~41-year) structure in components 4:7—while longer-period estimates associated with the the trend are set aside rather than interpreted as physical cycles, pending comparative analysis across distinct other ocean basins.
+*Method used*: 
+-    locking the values using cubic splines located at the nodes of the solar power variation (zero crossings)
+--   SSA decomposition of the solar-locked trend (named "trd.solar") 
 
-![SSA reconstructed solar locked trend](Basin_figs/Sol.trd.harmon.png){#fig-ssa-trd fig-align="center" width="85%"}
+![Corr-Matrix of SSA components](Basin_figs/SSA_COR_matrix.Sol.trd.png){#fig-cor-matrix fig-align="center" width="85%"}
 
-The residual of the solar locked trend reveals an interesting component when ssa decomposed (pink curve): *The strongest component called trd in fig of dominant Harmonics is not stationary*.
+The plot shows  that a long-term multi-decadal period of approximately 90 years (consistent with the Gleissberg solar cycle) underwent a sharp acceleration around 1975. That rise is commonly named "hockey stick".
 
-![Dominant Quasi Harmonics](Basin_figs/Medi.sol.residuals.png){#fig-dominant-res fig-align="center" width="85%"}
 
-As shown in @fig-dominant-res, there is a clear break in the preindustrial harmonic structure in the late 1950s, marked by the rapid amplitude growth of the trd component.
+The w.cor matrix @fig-cor-matrix reveals that components 1 to 3 are strong correlated. The reconstructed function shows the reason: 
 
-The next two components show a clear quasi harmonic structure with very long term modulated amplitudes:
+![Decomposed Sol.locked Trend](Basin_figs/Decomp_sol.lckd.trend.png){#fig-sol-lckd fig-align="center" width="85%"}
+The cor matrix shows big correlation between three components. These quasi harmonics are forced to map the non harmonic trend. The difference is barely visible. This explains the distortion of the orthogonal part of the SSA decomposition. The mathematical reason behind this failure: The *solar locked trend is not orthogonal with the other SSA components*. @fig-cor-matrix
 
-![Mediterranean Dominant Harmonics. 3:4 and 5:6](Basin_figs/Medi_solar_resids_2.png){#fig-medi-supcomponents fig-align="center" width="85%"}
 
-To examine the underlying oscillatory structure without the dominant `trd` (1:2) signal, @fig-med-subcomponents isolates the leading quasi-harmonic pairs (`base` = 3:4 and `Har2` = 5:6). While the fundamental `base` mode remains stationary in both period and amplitude ($\approx \pm 0.06$) across nearly the entire record, the secondary `Har2` component displays strong non-stationarity. Specifically, `Har2` dominates the late 19th century with a large-amplitude wave packet ($\approx \pm 0.12$) before damping sharply around 1900 and remaining subdued until a modest resurgence after 2010.
 
-### Richards Curve Fitting & Asymptote Dynamics
-
-- #ParameterAdjustments#
-
-Transitioning from a simple logistic curve to the Richards growth model shifts the upper asymptote up to $\approx 2.3$. \* Asymmetry and Shape: Fixing the inflection symmetry point at 2014 and introducing the shape parameter $\nu = 1.2$ accommodates a flexible, asymmetric approach to the inflection point compared to a standard symmetric sigmoid. This accounts for the physical divergence between radiative forcing accumulation and atmospheric/oceanic heat-sink feedback limits.
-
-- Historical Baseline Stability:
-
-From 1850 to 1950, the trend oscillates around its mean value with no significant net rise.
-
-- Post-1975 Acceleration:
-
-Starting $\approx 1975$, the trend rises continuously with shifting slopes, marked by a primary acceleration $\approx 2000$ and a secondary inflection $\approx 2010$. \### SSA Decomposition of Solar-Locked Residuals
-
-After removing the solar-locked trend, the residuals still contain substantial red noise and high-frequency modulation. Applying smooth.fft(f = 0.1) isolates periods greater than 17 years.
-
-{#fig-lngprd-resds}
-
-The monthly residual values (shown as grey line in @fig-medi-trd) are decomposed via SSA. The W-correlation matrix reveals three sharply separated dominant harmonic pairs (Base, Har2, Har3) and a fourth group of strongly correlated components (Har4).
-
-```{r natr harmonics}
-#| echo: false
-natr.harmonics = pe.trd_tibble %>%
-  mutate(
-    periods = round(periods, 1),
-    moduli  = round(moduli, 3),
-    rates   = round(rates, 5)
-  )  
-
-natr.harmonics %>%
-  kable(
-    format = "markdown",
-    col.names = c("Component", "Period (mo)", "Modulus", "Rate"),
-    caption = "Estimated parameters for SSA oscillatory components."
-  )
-
-```
-
-{#fig-trd-harmon}
-
-### Key Spectral Observations in Residuals
-
-1.  Cluster Around the Hale Cycle ($\approx22\text{--}26\text{ Years}$):\
-    Extracted periods in the residual ($22.67$, $21.67$, $26.6$, and $24.9$ years) cluster tightly around the $\approx 22\text{-year}$ Hale solar magnetic cycle and bidecadal ocean-atmosphere modes.
-
-2.  Beat Frequencies and Interference: When multiple sub-signals with frequencies this close together ($21.7\text{ yr}$ vs. $22.7\text{ yr}$ vs. $24.9\text{ yr}$ vs. $26.6\text{ yr}$) are analyzed simultaneously in the raw anomaly, beat frequencies ($\Delta f^{-1} \approx 100\text{--}200\text{ yr}$ scales) create artificial amplitude modulations. Pre-filtering/locking the solar trend prevents these modulation artifacts from bleeding into high-frequency residual reconstructions.
-
-3.  Quasi-Harmonic Modes: The dominant base harmonic and Har4 represent quasi-harmonics with periods of $12.1$ and $11.9$ months. Har2 exhibits a period of $4.0$ years, while Har3 shows a $5.8$-year period, corresponding closely to the $\approx 5.7$-year recharge oscillator period of ENSO (@burgers2005simplest).
-
-{#fig-residuals-3dominant}
-
-### Structural Breaks & Regional Phase Lags
-
-{#fig-medi-resds fig-align="center" width="85%"}
-
-Vertical dashed changepoints identified via rolling correlation capture the sharp post-1980s/1990s warming acceleration in the Mediterranean, aligning with known regional marine regime shifts and deep-water convection restructuring.
-
-### Global vs. Regional Phase Comparison
-
-Structural breaks in the global ocean surface temperature record occur approximately 40 years earlier than those observed in the Mediterranean basin. This temporal offset reflects distinct physical mechanisms:
-
-- Global SST: Early structural breaks ($\approx 1950$) are driven by low average mixed-layer thermal inertia across broad tropical and pelagic oceanic regions.
-
-- Semi-Enclosed Basins (Mediterranean): Delayed structural breaks ($\approx 1990$) result from deep-water heat storage capacity and strong atmospheric thermal buffering, where local mixed-layer depth ($h_{ml}$) acts as a transient capacitor before surface signature bifurcation occurs.
-
-### Analytical Formulations
-
-The reconstructed damped harmonic behavior of the dominant residual mode is expressed as:
-
-$$ \hat{f}(t) = 2 \cdot e^{-0.06 t} \left[ 0.99 \cos\left(\frac{2\pi}{5.80} t + 0.09\right) - 0.09 \sin\left(\frac{2\pi}{5.80} t + 0.09\right) \right] $$
-
-```{r}
+```{r rich_81.5}
 #| include: false
 #| echo: false
 #| warning: false
-source("Scripts/Medi_sol_ssa_decmp.R")
+source("Scripts/Richards_75.8harmonic.R")
 ```
+
+ Changed the data to be fitted with the Richards to anomaly. Fittedd with two steps: 1. fit to logistic (nu=1) using nlsLM. 2. fit to Richards taking the slope from first step as fixed (rational: average slope seems to be a constant with all methods extracting the trend ) 3.add to the richards Model a harmonic function with unknown period but close to period found with ssa and search optim by varying the period in steps of 0.1 years.75.8 years fits best with the combined Richards + Harmonic
+ 
