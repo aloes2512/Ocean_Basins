@@ -194,3 +194,6 @@ p_fit <- ggplot(df_long,
                 geom_line(linewidth = 0.9)+
   labs(x=NULL, title= "Mediterranean Solar Locked Trend",
        subtitle="fitted to Richards Growth Curve + Harmonic period 75.8 years")
+df_fit<-df_fit%>%dplyr::mutate(
+  fitted   = predict(m_75.8_trd.sol),
+  resds_75.8    =resid(m_75.8_trd.sol))

@@ -95,19 +95,8 @@ plt.sol.lckd<-Medi_anomaly%>%ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=trend.solar),col=2,lwd= 1.2)+
     labs(x=NULL,title="Solar Locked Mediterranean Anomaly",
        subtitle="decomposed: solar-locked-trend | harmonic residual ")
+
 ggsave("Basin_figs/Medi.anoma_sol.lckd.png")
-Medi_anomaly<-Medi_anomaly%>% mutate(smth.res=smooth.fft(residual,f=0.05))
-plt.sol.lckd+geom_line(data=Medi_anomaly,aes(y=smth.res))
-#---------
-plt.trd.smth<-Medi_anomaly%>%dplyr::select(-c(Anomaly,anomaly,residual))%>%
-  pivot_longer(cols=-dt.mnth,
-               names_to = "comp",
-               values_to = "anomaly")%>%
-  ggplot(aes(x=dt.mnth,y=anomaly,col=comp))+geom_line()+
-  labs(x=NULL,title="Mediterranean Anomaly: Trend & Residual",
-       subtitle = "smoothed (smth.anom,smth.res) with splines linear model(lm)")
- ggsave("Basin_figs/Medi.smth_trd.res.png")
-#===================
 
 # solar trend decomposed
 #======================
@@ -263,4 +252,5 @@ plt.sol.res.base<-Medi.res_rec%>% dplyr::select(dt.mnth,base,Har2)%>%
        subtitle = "residuals decomposed;Component trd= 1:2 suppressed ")
 ggsave("Basin_figs/Medi_solar_resids_2.png")
 Medi_anomaly$smth.anom<-NULL
+
 saveRDS(Medi_anomaly,"data/Medi_anomaly.rds")
