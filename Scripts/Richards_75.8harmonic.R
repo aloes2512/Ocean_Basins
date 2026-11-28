@@ -168,14 +168,14 @@ scan_91_trd.sol <- purrr::map(p_grid, function(p_step) {
   purrr::list_rbind()
 
 rss.min=scan_91_trd.sol$rss%>%which.min() # 59
-
+p_value=scan_91_trd.sol[59,][[1]]
 # checking Minimum at 75.8
 m_75.8_trd.sol <- fit_rich_harm_single_p(
   t_vec     = df_fit$t,
   y_vec     = df_fit$trd.sol,
   b_fixed   = b_fix_trd.sol,
   init_rich = p_rich_trd.sol,
-  p_val     = rss.min
+  p_val     = p_value
 )
 #summary(m_75.8_trd.sol)
 #predict(m_75.8_trd.sol)
@@ -187,7 +187,7 @@ df_plot <- df_fit |>
 df_long<-df_plot%>%pivot_longer(cols=-dt.mnth,
                        names_to="trend",
                        values_to="anoma")
-p_fit <- ggplot(df_long,
+p_fit <-df_long%>%  ggplot(
                 aes(x = dt.mnth,
                     y = anoma,
                     color = trend))+
@@ -197,3 +197,4 @@ p_fit <- ggplot(df_long,
 df_fit<-df_fit%>%dplyr::mutate(
   fitted   = predict(m_75.8_trd.sol),
   resds_75.8    =resid(m_75.8_trd.sol))
+
