@@ -89,12 +89,12 @@ trd.Medisolar <- lm(anomaly ~ bs(dt.mnth, knots = zero_crossing_times, degree = 
                     data = Medi_anomaly)
 
 Medi_anomaly<-Medi_anomaly%>%mutate(trend.solar=predict(trd.Medisolar))
-Medi_anomaly<-Medi_anomaly%>%mutate(residual=anomaly-trend.solar)
+Medi_anomaly<-Medi_anomaly%>%mutate(residual.sol=anomaly-trend.solar)
 plt.sol.lckd<-Medi_anomaly%>%ggplot(aes(x=dt.mnth))+
-  geom_line(aes(y=residual),lwd=0.5,col="grey")+
+  geom_line(aes(y=residual.sol),lwd=0.5,col="grey")+
   geom_line(aes(y=trend.solar),col=2,lwd= 1.2)+
     labs(x=NULL,title="Solar Locked Mediterranean Anomaly",
-       subtitle="decomposed: solar-locked-trend | harmonic residual ")
+       subtitle="decomposed: solar-locked-trend | harmonic residual.sol ")
 
 ggsave("Basin_figs/Medi.anoma_sol.lckd.png")
 
@@ -192,8 +192,8 @@ natr.harmonics%>%
   )
 natr.harmonics
 #===================
-#========= SSA ===== decompose residuals
-resds<-Medi_anomaly$residual
+#========= SSA ===== decompose residual.sols
+resds<-Medi_anomaly$residual.sol
 s.res <- ssa(resds, L = L)
 # 1. Compute wcor
 w.res <- wcor(s.res, groups = 1:20)
@@ -203,7 +203,7 @@ w.res_mat <- as.matrix(w.res)
 w.res_df <- expand.grid(F1 = 1:20, F2 = 1:20) %>%
   mutate(trd.value = abs(as.vector(w.res_mat)))
 # 3. Plot with clear axes
-ggplot(w.res_df, aes(x = F1, y = F2, fill = trd.value)) +
+plt.wcor.res<-ggplot(w.res_df, aes(x = F1, y = F2, fill = trd.value)) +
   geom_tile() +
   scale_fill_gradient(low = "white", high = "blue", limits = c(0, 1)) +
   scale_x_continuous(breaks = 1:20, expand = c(0, 0)) +
@@ -239,8 +239,8 @@ plt.sol.res<-  Medi.res_rec%>%pivot_longer(cols=-dt.mnth,
 ggplot(aes(x=dt.mnth,y=resids,col=comps))+
   geom_line()+
   labs(x=NULL,title= "Mediterranean Dominant Quasi Harmonics",
-       subtitle= "Rssa decomposed residuals")
-ggsave("Basin_figs/Medi.sol.residuals.png")
+       subtitle= "Rssa decomposed residual.sols")
+ggsave("Basin_figs/Medi.sol.residual.sols.png")
 plt.sol.res.base<-Medi.res_rec%>% dplyr::select(dt.mnth,base,Har2)%>%
   pivot_longer(cols=-dt.mnth,
                             names_to="comps",
@@ -248,7 +248,7 @@ plt.sol.res.base<-Medi.res_rec%>% dplyr::select(dt.mnth,base,Har2)%>%
   ggplot(aes(x=dt.mnth,y=resids,col=comps))+
   geom_line()+
   labs(x=NULL, title="Mediterranean Components base=3:4; Har2=5:6",
-       subtitle = "residuals decomposed;Component trd= 1:2 suppressed ")
+       subtitle = "residual.sols decomposed;Component trd= 1:2 suppressed ")
 ggsave("Basin_figs/Medi_solar_resids_2.png")
 Medi_anomaly$smth.anom<-NULL
 
