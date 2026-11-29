@@ -152,5 +152,9 @@ The cor matrix shows big correlation between three components. These quasi harmo
 source("Scripts/Richards_75.8harmonic.R")
 ```
 
- Changed the data to be fitted with the Richards to anomaly. Fittedd with two steps: 1. fit to logistic (nu=1) using nlsLM. 2. fit to Richards taking the slope from first step as fixed (rational: average slope seems to be a constant with all methods extracting the trend ) 3.add to the richards Model a harmonic function with unknown period but close to period found with ssa and search optim by varying the period in steps of 0.1 years.75.8 years fits best with the combined Richards + Harmonic
+ Changed the data to be fitted with the Richards to anomaly. Two steps to fund nonlinear optimum: 1. fit to logistic (nu=1) 2. fit to Richards taking the slope from first step as fixed (rational: average slope seems to be a constant.  (So far the methods extracting the trend show very similar trend) 3.add to the Richards Model a harmonic function with unknown period but close to period found with ssa and search optimum by varying the period in steps of 0.1 years. 75.8 years fits best (smallest rss) with the combined Richards + Harmonic.
+ 
+The result of the stepwise nonlinear fit is shown with a this plot:
+
+![Solar Locked Trend and Nonlinear Fit](Basin_figs/Sol_lckd_Rich.mdl.png){#fig-sol.trd-mdl fig-align="center" width="85%"}
  
