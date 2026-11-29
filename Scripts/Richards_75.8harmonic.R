@@ -194,7 +194,18 @@ p_fit <-df_long%>%  ggplot(
                 geom_line(linewidth = 0.9)+
   labs(x=NULL, title= "Mediterranean Solar Locked Trend",
        subtitle="fitted to Richards Growth Curve + Harmonic period 75.8 years")
+ggsave("Basin_figs/Sol_lckd_Rich.mdl.png")
+
 df_fit<-df_fit%>%dplyr::mutate(
   fitted   = predict(m_75.8_trd.sol),
   resds_75.8    =resid(m_75.8_trd.sol))
-
+df_fit<-df_fit%>%rename("dt.mnth"=t)
+Medi_trd_model<-Medi_anomaly%>%left_join(df_fit)%>%
+  dplyr::select(dt.mnth,anomaly,"trend.fit"=fitted)
+plt.trd.mdl<-Medi_trd_model%>%
+  ggplot(aes(x=dt.mnth,y=trend.fit))+
+  geom_line(aes(y=anomaly),col="grey")+
+  geom_line(aes(y=trend.fit),col=2)+
+  labs(x=NULL,title = "Trend Model",
+       subtitle = "Richards + Principal Harmonic")
+saveRDS(Medi_trd_model,"data/Medi_trd_model.rds")
