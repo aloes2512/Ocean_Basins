@@ -10,7 +10,7 @@
 *_files/
 *_cache/
 .quarto/
-.Ocean_basins_drafts/
+Ocean_basins_drafts/
 # OS specific
 data/
 .DS_Store
