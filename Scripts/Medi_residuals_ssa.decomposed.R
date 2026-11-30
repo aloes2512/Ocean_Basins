@@ -116,6 +116,7 @@ Pairs60.tbl=tibble(dt.mnth=df_fit$dt.mnth,
                  third=unlist(rc.pairs60$third),
                  fourth=unlist(rc.pairs60$frth),
                  fth=unlist(rc.pairs60$fth))
+
 Pairs60.tbl%>%pivot_longer(cols=-dt.mnth,
                         values_to="resids",
                         names_to="comps")%>%
