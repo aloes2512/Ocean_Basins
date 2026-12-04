@@ -117,14 +117,14 @@ ggplot(w_df, aes(x = F1, y = F2, fill = value.trend)) +
   scale_x_continuous(breaks = 1:20, expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:20, expand = c(0, 0)) +
   coord_fixed()+
-  labs(title = "trend cor matrix")
+  labs(title = "trend-sol cor matrix")
 ggplot(w_df, aes(x = F1, y = F2, fill = value.resds)) +
   geom_tile() +
   scale_fill_gradient(low = "white", high = "blue", limits = c(0, 1)) +
   scale_x_continuous(breaks = 1:20, expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:20, expand = c(0, 0)) +
   coord_fixed()+
-  labs(title = "resds cor matrix")
+  labs(title = "resds-sol cor matrix")
 # reconstruct sum dominant periods
 rc.Medi.trend <- reconstruct(s.trend, groups = list(domin=1:2,smth.trd=1:10,full.trd=1:20,harmon=3:10)
 )
