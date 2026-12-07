@@ -1,11 +1,15 @@
+# 4 methods to extract trend and calculate residuals
+##quasi stationary as required for timeseries
+### basinreferences.bib  @brockwell2016introduction
+### 1. solar locked trend;2. polynomial trend;3. low pass filter;4. gam filter
 library(tidyverse)
 library(itsmr)
 library(mgcv)
 basin_anomalies<-readRDS("data/00basin_anomalies.rds")
 source("Scripts/00Basin_functions.R")
-# solar locked trend
+# 1.solar locked trend
 basin_trd.sol=basin_anomalies%>%map(~trend_solar_locking(.))
-# poly_trend
+# 2. poly_trend
 basin_poly.trd=basin_anomalies%>%purrr::map(function(.x) {
   df=.x
   dplyr::mutate(
@@ -13,13 +17,13 @@ basin_poly.trd=basin_anomalies%>%purrr::map(function(.x) {
     trd.5=itsmr::trend(anomaly,5),
     trd.7=itsmr::trend(anomaly,7))
 })
-# low_pass filter
+# 3.low_pass filter hr
 basin_trd.hr=basin_anomalies%>%purrr::map(function(.x){
   df=.x
   N=NROW(df)
   dplyr::mutate(df,tr.hr=hr(anomaly,N/1:10))
 })
-# gam method ="REML"
+# 4.gam method ="REML"
 
 #basin_trd.gam<-basin_anomalies%>%purrr::map(function(.x){
 #  df<-.x
