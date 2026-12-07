@@ -3,7 +3,101 @@ library(Rssa)
 library(tibble)
 library(purrr)
 library(dplyr)
+library(splines)
+# 00 import global data
+##Function was developed with "projects/Ocean_Analysis.R"
+import_global.ocean <- function() {
+  # Load historical dataset from external project
+  Global_Ocean<-readRDS("~/projects/Ocean_Analysis/data/Ocean_data_update.rds")
+  sst_stack <- Global_Ocean$sst_stack%>%unwrap()
+  date <- time(sst_stack)
 
+  # Load Berkeley Earth mask and derive ocean fractions/masks
+  berk_mask <- terra::rast("~/projects/Ocean_Analysis/data/Land_and_Ocean_1x1_SST_at_sea_ice.nc")$land_mask
+
+  ocean_mask <- terra::mask(berk_mask, berk_mask < 0.1, maskvalues = FALSE)
+  ocean_frac <- 1 - berk_mask
+
+  # Calculate spatial area weights (relative to maximum equatorial cell area)
+  weights_abs <- terra::cellSize(sst_stack[[1]], unit = "km")
+  weights_rel <- weights_abs / terra::global(weights_abs, "max", na.rm = TRUE)[1, 1]
+
+  # Resample and apply NA masking to match target geometry
+  ocean_mask_fixed <- terra::resample(ocean_frac, sst_stack, method = "near")
+  ocean_mask_na <- ocean_mask_fixed
+  ocean_mask_na[ocean_mask_na == 0] <- NA
+  # Return core objects as a list for downstream analysis
+  rtrn=list(
+    sst_stack     = sst_stack,
+    date          = date,
+    weights_rel   = weights_rel,
+    ocean_mask_na = ocean_mask_na,
+    ocean_mask_fixed = ocean_mask_fixed
+  )
+  return(rtrn)
+}
+# A. Region TS
+region_ts <- function(regext, g_data = global.data) {
+  sst_stack     <- terra::rotate(g_data$sst_stack)
+  ocean_mask_na <- terra::rotate(g_data$ocean_mask_na)
+  weights_rel   <- terra::rotate(g_data$weights_rel)
+
+  reg_stack       <- terra::crop(sst_stack, regext)
+  reg_mask        <- terra::crop(ocean_mask_na, regext)
+  reg_weights_rel <- terra::crop(weights_rel, regext)
+
+  reg_effective_weights <- reg_weights_rel * reg_mask
+  reg_total_weight <- terra::global(
+    reg_effective_weights,
+    fun   = "sum",
+    na.rm = TRUE
+  )[1, 1]
+
+  regional_ts <- terra::global(
+    reg_stack * reg_effective_weights,
+    fun   = "sum",
+    na.rm = TRUE
+  ) / reg_total_weight
+
+  regional_ts <- as.numeric(unlist(regional_ts))
+
+  tibble::tibble(
+    dt.mnth = as.numeric(zoo::as.yearmon(terra::time(reg_stack))),
+    anomaly = regional_ts
+  )
+}
+# B. Solar locked trend
+# Region_anomaly  (example: Medi_anomaly
+##extracted with skript 01Mediterranean_data.R.
+## generalized with "Skripts/01Basindata.R"
+# combine solar_monthly with Region_anomaly
+trend_solar_locking<-function(Region_anomaly){
+  library(splines)
+solar_mnthly=readRDS("~/projects/Ocean_Analysis/data/S_power.rds")%>%
+  mutate(SI=TSI-mean(TSI))
+# anchor  at time-series solar power
+## find zero crossings of Solar Irradiation SI
+find_nodes <- function(x) {
+  which(diff(sign(diff(x))) == 2) + 1
+}
+## nodes <- find_nodes(solar_mnthly$SI)
+## time coordinates of zero-crossings
+zero_crossing_times <- solar_mnthly$dt.mnth[find_nodes(solar_mnthly$SI)]
+
+# 2. Fit a continuous spline locked @ exact nodes
+# spline: degree = 3 creates a smooth, continuous curve through the zero-crossings
+trd.Regionsolar <- lm(anomaly ~ splines::bs(dt.mnth, knots = zero_crossing_times, degree = 3),
+                    data = Region_anomaly)
+Region_anomaly<-Region_anomaly%>%mutate(trend.solar=predict(trd.Regionsolar),
+                                        resid.solar=anomaly-trend.solar)
+return(Region_anomaly)
+}
+
+
+
+# Fitting Richards with two steps
+##slope B of Richards taken from independent analysis
+## Fitting can be done using an added single frequency harmonic (step 3)
 # 1. Fit simple logistic (nu = 1)
 fit_logistic_step <- function(t_vec, y_vec) {
   df_tmp <- data.frame(t = t_vec, y = y_vec)
@@ -72,7 +166,7 @@ fit_rich_harm_single_p <- function(t_vec, y_vec, b_fixed, init_rich, p_val) {
     control = minpack.lm::nls.lm.control(maxiter = 500, ftol = 1e-8, ptol = 1e-8)
   )
 }
-
+# helper function
 # 4. Summarize one fitted period model into a 1-row tibble
 summarize_period_fit <- function(fit_obj, p_val) {
   if (is.null(fit_obj)) {
@@ -118,8 +212,8 @@ scan_harmonic_periods <- function(t_vec, y_vec, b_fixed, init_rich, p_grid) {
   }) |>
     purrr::list_rbind()
 }
-
-# 6. Run trend fit -> total residual -> SSA decomposition & ESPRIT on pairs
+# Decomposition using Singular Spectrum analysis
+# 6. SSA Run trend fit -> total residual -> SSA decomposition & ESPRIT on pairs
 run_basin_residual_ssa <- function(basin_df, y_trd_vec, p_target = 81.5,
                                    k_frac = 1 / 3,
                                    dom_pairs = list(Har1 = 1:2, Har2 = 3:4, Har3 = 5:6, Har4 = 7:8)) {
@@ -158,4 +252,17 @@ run_basin_residual_ssa <- function(basin_df, y_trd_vec, p_target = 81.5,
     rc_resd   = rc_resd,
     p_dom     = p_dom
   )
+}
+
+#7. GAM low pass filtering to be less dependent on margin data
+gam_filter.reml=function(.x){
+  df<-.x
+  trd.gam<-predict(gam(anomaly ~ s(dt.mnth),method="REML",data=df))%>%unlist()
+  df<-df%>%mutate(gam.reml=trd.gam)
+}
+## k= 40
+gam_k40=function(.x){
+  df<-.x
+  trd.gam<-predict(gam(anomaly ~ s(dt.mnth,k=40),method="REML",data=df))%>%unlist()
+  df<-df%>%mutate(gam_k40=trd.gam)
 }
