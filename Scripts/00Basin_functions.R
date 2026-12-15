@@ -63,7 +63,7 @@ region_ts <- function(regext, g_data = global.data) {
 
   tibble::tibble(
     dt.mnth = as.numeric(zoo::as.yearmon(terra::time(reg_stack))),
-    anomaly = regional_ts
+    Anomaly = regional_ts
   )
 }
 # B. Solar locked trend
@@ -99,20 +99,22 @@ return(Region_anomaly)
 ##slope B of Richards taken from independent analysis
 ## Fitting can be done using an added single frequency harmonic (step 3)
 # 1. Fit simple logistic (nu = 1)
-fit_logistic_step <- function(t_vec, y_vec) {
-  df_tmp <- data.frame(t = t_vec, y = y_vec)
-
-  minpack.lm::nlsLM(
-    formula = y ~ A + (K - A) / (1 + exp(-B * (t - t0))),
+fit_logistic_step <- function(df) {
+  df_tmp <- df%>% dplyr::select(-Anomaly)
+  t_vec<-df$dt.mnth
+  log.mdl=minpack.lm::nlsLM(
+    formula = anomaly ~ A + (K - A) / (1 + exp(-B * (dt.mnth - t0))),
     data    = df_tmp,
     start   = list(
-      A  = min(y_vec, na.rm = TRUE),
-      K  = max(y_vec, na.rm = TRUE) + 0.5,
+      A  = min(df$anomaly, na.rm = TRUE),
+      K  = max(df$anomaly, na.rm = TRUE) + 0.5,
       B  = 0.10,
       t0 = stats::median(t_vec, na.rm = TRUE)
     ),
     control = minpack.lm::nls.lm.control(maxiter = 500)
   )
+  return(logst.mdl=log.mdl)
+
 }
 
 # 2. Fit Richards with B fixed from logistic step
@@ -265,4 +267,13 @@ gam_k40=function(.x){
   df<-.x
   trd.gam<-predict(gam(anomaly ~ s(dt.mnth,k=40),method="REML",data=df))%>%unlist()
   df<-df%>%mutate(gam_k40=trd.gam)
+}
+#________
+calc_slope <- function(t, y, cond) {
+  idx <- which(cond & !is.na(t) & !is.na(y))
+  if (length(idx) >= 2) {
+    dt <- t[last(idx)] - t[first(idx)]
+    if (dt > 0) return((y[last(idx)] - y[first(idx)]) / dt)
+  }
+  NA_real_
 }

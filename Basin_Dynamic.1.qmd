@@ -5,7 +5,7 @@ bibliography: basinreferences.bib
 date: today
 format:
   pdf:
-    keep-tex: true
+    keep-tex: false
   html:
     html-math-method: katex
     toc: true
@@ -54,11 +54,15 @@ A previous study of periodic changes in global ocean heat content said that mult
 
 The objective of this study is to
 
-1.  separate and model the human made effect
+1.  compare the long term dynamics of selected ocean regions (basins)
 
-2.  extract dominant oscillations (eigenmodes) and finally evaluate their physical couplings with other basins or atmosphere and Ocean currents.
+2.  separate and model the human made effect
 
-Basic assumptions made:
+3.  extract dominant oscillations (eigenmodes) and 
+
+4.   finally evaluate their physical couplings with other           basins, atmosphere and Ocean currents.    
+
+Basic assumptions:
 
 1.  Energy is stored as heat content within major basins and dynamically within large-scale atmosheric and ocean vortices.
 
@@ -66,27 +70,29 @@ Basic assumptions made:
 
 3.  The principal driver is the cyclic variation of solar power input.
 
-4.  The effect of modern human emissions is:\
+4.  The effect of modern human emissions at ocean SST is:
 
-5.  negligible before 1938
+    1.  negligible before 1938
 
-6.  the heat capacity of the ocean basins cause a lag between irradiation changes as well as with sea surface temperature(SST).\
+    2.  the heat capacity of the ocean basins cause a lag between irradiation changes as well as with sea surface temperature(SST).\
 
-7.  there is an upper limit (to be determined) of the SST.
+    3.  there is an upper limit (to be determined) of the SST.
 
-8.  the long term effect of the unbalance of solar irradiation and outgoing long wave radiation can be modeled with a ssimlified model {5 parameter growth curve representing (Richards curve)}
+    4.  the long term effect of the unbalance of solar irradiation and outgoing long wave radiation can be modeled with a simlified model {5 parameter growth curve representing (Richards curve)}
 
 ### Methodological Challenges:
 
-1.  Standard Fourier analysis is not sufficient to describe non harmonic processes
+1.  Standard Fourier is not well adapted to describe non harmonic processes of limited time series
 2.  Very long periods > 1000 years associated with astrophysical irradiation models @laskar2004insolation can not be fitted using a time series of 2000 month.
 3.  Climate processes with periods longer than the observed data series are not expressed as coefficients of a single Fourier frequency.
 4.  Dominant principal components of quasi harmonic need to be calculated to understand dynamic interactions.
 5.  The human effect of atmospheric emissions on the observed ocean heat content is not linear.
 
-This makes the separation of the human effect on the ocean heat contend demanding. Two methodical different approaches are combined: a. mathematical separation of principal components b. a physical model ( growth curve) to the pre-processed data. 
+This makes the separation of the human effect on the ocean heat contend demanding. Two methodical different approaches are combined: 
+a.   mathematical separation of principal components 
+b.  a physical model ( growth curve) to the pre-processed data. 
 
-To get an overview secular periods of a multi-frequency signal are first separated by low-pass filtering using the smooth.fft function of the itsmr package @Weigt2025 or mgcv::gam @wood2017gam
+To get an overview secular periods of a multi-frequency signal are first separated by low-pass filtering using  hr() or smooth.fft function of the itsmr package @Weigt2025 or mgcv::gam @wood2017gam 
 
 Singular Spectrum Analysis (SSA) @VautardGhil1989 is a strong method to decompose a signal which is a superposition of multiple quasi-harmonic variables. The Limitations of Blind SSA: If the fitted model is not represented by a single pair of components but a linear combination of the orthogonal functions gets difficult to interpret
 
@@ -102,7 +108,7 @@ To identify and resolve potential artifacts, we implement a sequential decomposi
 
 -   *Solar-Locking / Baseline Removal*: Pre-lock the raw data to solar irradiation before running SSA, separating the solar-locked trend from solar-locked residuals.
 This avoids the nonlinear fittings to *depend on the length of the observed monthly timeseries*.
-
+comparing with 
 -   *Non-Linear Trend Fitting (Richards Growth Model)*: Fit sigmoidal/Richards curves exclusively to the trend baseline to capture radiative imbalance and physical limiting factors (e.g., clouds, atmospheric vapor content,ice cover).
 
 --   *Modal Analysis & Solar Resonances*: Isolate quasi-harmonic modes and test for resonances with known solar cycles (Hale,Schwab, Gleissberg) and internal ocean-atmosphere modes (ENSO recharge oscillator).
@@ -119,11 +125,13 @@ The monthly timeseries is poised by strong "noise" which can be partly eliminate
 #| echo: false
 #| include: false
 #| warning: false
-source("Scripts/Medi_anomaly.R")
+source("methods_archive/Medi_anomaly.R")
 
 ```
 
-Regional ocean grid stacks are processed using area-weighted cell geometry to generate consistent sub-basin time series.The algorithms adapted to R are provided with the terra package @Hijmans2026
+Regional ocean grid stacks are processed using area-weighted cell geometry to generate consistent sub-basin time series.
+Only 2 ° cells with less than 10% land (mainly coastal areas and smaller ilands are included)
+The algorithms adapted to R are provided with the terra package @Hijmans2026
 
 
 
@@ -141,7 +149,11 @@ The plot shows  that a long-term multi-decadal period of approximately 90 years 
 The w.cor matrix @fig-cor-matrix reveals that components 1 to 3 are strong correlated. The reconstructed function shows the reason: 
 
 ![Decomposed Sol.locked Trend](Basin_figs/Decomp_sol.lckd.trend.png){#fig-sol-lckd fig-align="center" width="85%"}
+
+
 The cor matrix shows big correlation between three components. These quasi harmonics are forced to map the non harmonic trend. The difference is barely visible. This explains the distortion of the orthogonal part of the SSA decomposition. The mathematical reason behind this failure: The *solar locked trend is not orthogonal with the other SSA components*. @fig-cor-matrix
+
+
 
 
 
@@ -177,6 +189,20 @@ SSA Window Length ($L = 600\text{ months} / 50\text{ years}$) on Mediterranean S
 
 ![Principal Component of Mediterranean Oscillation](Basin_figs/Medi_principal.png){#fig-principal-resid fig-align="center" width="85%"}
 
+To better understand the factors of major influence some 20 other regions where selected:
+
+```{r regionslist}
+#| label: tbl-regions
+#| tbl-cap: "Ocean regions and bounding coordinates"
+
+Regionslist<-readRDS("data/Regions.rds")
+knitr::kable(
+  Regionslist,
+  col.names = c("Region", "Ocean", "Lon Min", "Lon Max", "Lat Min", "Lat Max", "Set"),
+  digits = 2
+)
+```
 
 
- 
+
+
