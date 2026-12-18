@@ -1,15 +1,15 @@
-source("Scripts/Medi_anomaly.R")
-
+source("methods_archive/Medi_anomaly.R")
+Medi_anomaly<-readRDS("data/Medi_anomaly.rds")
 library(minpack.lm)
 library(tidyverse)
-
+Medi.trd.rc<-readRDS("data/Medi.Trend.rc.rds")
 # 1. Prepare reconstructed data (dt.mnth is in decimal years)
-df_fit <- tibble(
-  t     = Medi_anomaly$dt.mnth,
-  y_1_2 = unlist(Medi.trd_rec$trd),
-  y_1_3 = unlist(Medi.trd_rec$base),
-  trd.sol=Medi_anomaly$trend.solar
-)
+df_fit=tibble(t=Medi.trd.rc$dt.mnth,
+              y1_2=Medi.trd.rc$y1_2,
+              y1_3=Medi.trd.rc$y1_3,
+              trd.sol=Medi.trd.rc$Trend)
+df_fit%>%ggplot(aes(x=t,y=trd.sol))+geom_line()
+
 df_pivot=df_fit%>%pivot_longer(cols=-t,
                  names_to="trend",
                  values_to = "anomaly")
@@ -40,7 +40,7 @@ fit_logistic_step <- function(t_vec, y_vec) {
 }
 coef(fit_logistic_step(t_vec,y_vec)) # A =-0.162; K=2.142; B= 0.14; t0=2017
 fit_logistic_step(t_vec,y_vec)%>%summary()
-plt.res<-tibble(dt.mnth=t_vec,y=predict(fit_logistic_step(t_vec,y_vec)))%>%
+plt.logstc<-tibble(dt.mnth=t_vec,y=predict(fit_logistic_step(t_vec,y_vec)))%>%
   ggplot(aes(x=dt.mnth,y=y))+geom_line()
 #================
 # 3. Standalone function: fit Richards with B fixed from logistic step
@@ -167,8 +167,8 @@ scan_91_trd.sol <- purrr::map(p_grid, function(p_step) {
 }) |>
   purrr::list_rbind()
 
-rss.min=scan_91_trd.sol$rss%>%which.min() # 59
-p_value=scan_91_trd.sol[59,][[1]]
+rss.min=scan_91_trd.sol$rss%>%which.min() # 58
+p_value=scan_91_trd.sol[58,][[1]]
 # checking Minimum at 75.8
 m_75.8_trd.sol <- fit_rich_harm_single_p(
   t_vec     = df_fit$t,
