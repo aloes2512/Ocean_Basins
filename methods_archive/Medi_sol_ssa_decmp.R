@@ -30,6 +30,7 @@ import_global.ocean <- function() {
     ocean_mask_fixed = ocean_mask_fixed
   ))
 }
+library(zoo)
 region_ts<-function(regext){
   global.data<-import_global.ocean()
   sst_stack<-global.data$sst_stack
@@ -151,6 +152,8 @@ ggplot(w_df.resds, aes(x = F1, y = F2, fill = value)) +
   )
 # 1. Extract the reconstructed trend component vector
 rc.trd <- reconstruct(s.trd, groups = list(Trend = 1:3,
+                                           y1_2=1:2,
+                                           y1_3=1:3,
                                            Har2=4:7,
                                            Har3=7:8,
                                            Har4=9:10,
@@ -163,8 +166,11 @@ rc.resds<- reconstruct(s.resds, groups = list( Trend.rsd=1:2,
 
 Trend.rc=tibble(dt.mnth=Medi_anomaly$dt.mnth,
                Trend=unlist(rc.trd$Trend),
+               y1_2=unlist(rc.trd$y1_2),
+               y1_3=unlist(rc.trd$y1_3),
        Har2=unlist(rc.trd$Har2),
        Har3=unlist(rc.trd$Har3))
+saveRDS(Trend.rc,"data/Medi.Trend.rc.rds")
 Trend.rc%>%
   ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=Trend,col="Trend"))+
@@ -173,11 +179,13 @@ Trend.rc%>%
   labs(x=NULL,title="SSA decomposed Solar locked Trend",
        subtitle= "includes quasi harmonics periods (yrs):91; 41&24; 32")
 
+
 Resds.rc= tibble(dt.mnth=Medi_anomaly$dt.mnth,
                  Har1=unlist(rc.resds$Trend.rsd),
                  Har2=unlist(rc.resds$Har.rsd2),
                  Har3=unlist(rc.resds$Har.rsd3),
                  Har4= unlist(rc.resds$Har.rsd4))
+
 Resds.rc%>%ggplot(aes(x=dt.mnth))+
   geom_line(aes(y=Har4,col="Har4"))+
   geom_line(aes(y=Har1,col="Har1"))+
