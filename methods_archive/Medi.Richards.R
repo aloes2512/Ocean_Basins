@@ -8,7 +8,7 @@ summary(basin_trd.gam)
 basin_trd.gam$mediterranean%>%head()
 t_vec<-basin_trd.gam$mediterranean$dt.mnth
 y_vec<-basin_trd.gam$mediterranean$gam.reml
-log_mdl<-fit_logistic_step(t_vec, y_vec)
+log_mdl<-fit_logistic_step(df=basin_trd.gam$mediterranean)
 tibble(dt.mnth=t_vec,gam.trd=y_vec,rich=predict(log_mdl))%>%
   ggplot(aes(x=dt.mnth,y=rich))+geom_line()
 init_log<-coef(log_mdl) # A= -0.16, K= 1.58 B= 0.13 t0=2012
