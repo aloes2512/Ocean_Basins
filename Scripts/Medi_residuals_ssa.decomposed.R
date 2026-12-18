@@ -29,15 +29,16 @@ ggplot(w_df.resds, aes(x = F1, y = F2, fill = value)) +
     axis.text = element_text(size = 8),
     panel.grid = element_blank()
   )
-rc.res.tot<- reconstruct(s.res.tot, groups = list( Trend.rsd=1:2,
-                                               Har.rsd2=3:7,
-                                               Har.rsd3=4:6,
-                                               Har.rsd4=8:9,
-                                               rsds.full=1:40))
+rc.res.tot<- reconstruct(s.res.tot, groups = list( main=1:2,
+                                               Har.rsd2=3:4,
+                                               Har.rsd3=5:6,
+                                               Har.rsd4=7:8,
+                                               rsds.full=1:20))
 Pairs.lst=list(main=1:2,
                secnd=3:4,
-               third=14:15,
-               fourth=19:20)
+               third=5:6,
+               fourth=7:8,
+               full=1:20)
 rc.res.pairs<-reconstruct(s.res.tot,groups = Pairs.lst)
 
 Pairs.tbl=tibble(dt.mnth=df_fit$dt.mnth,
@@ -51,10 +52,10 @@ Pairs.tbl%>%pivot_longer(cols=-dt.mnth,
   ggplot(aes(x=dt.mnth,y=strgth,col=pair))+geom_line()
 
 per=parestimate(s.res.tot, groups = Pairs.lst,method = "esprit") #
-per$main$periods # 306 25.5 years
-per$secnd$periods # 338 28.1 years
-per$third$periods # 90.6 7.55 years
-per$fourth$periods # 134.6 11.2 years
+per$main$periods # 572 48 years
+per$secnd$periods # 1320 110 years
+per$third$periods # 351 29 years
+per$fourth$periods # 311 26 years
 res.tot.rc.tbl=tibble(dt.mnth=df_fit$dt.mnth,
                     base=unlist(rc.res.tot$Trend.rsd),
                     Har2=unlist(rc.res.tot$Har.rsd2),
@@ -68,16 +69,19 @@ plt_ssa.res.tot<-res.tot.rc.tbl%>%pivot_longer(cols=-dt.mnth,
   geom_line()+
   labs(x=NULL,title = "Medi_total_Residuals",
        subtitle="ssa decomposed and reconstructed")
-pe.trd <- parestimate(s.trd, groups = list(Trend.rsd=1:2,
-                                           Har.rsd2=3:7,
-                                           Har.rsd3=4:6,
-                                           Har.rsd4=8:9,
-
-                                                                                      rsds.full=1:40))
-3451/12 # Trend.res 287 Jahre
-476/12. # Har Res2 39.66 Jahre
-312/12  # Har Res3 26 Jahre
-342.7/12 # Har Res 4 28.5 Jahre
+pe.trd <- parestimate(s.res.tot, groups = list(Trend.rsd=1:2,
+                                           Har.rsd2=3:4,
+                                           Har.rsd3=5:6,
+                                           Har.rsd4=7:8,
+                                           rsds.full=1:20))
+pe.trd$Trend.rsd$periods
+572/12 # Trend.res 48 Jahre
+pe.trd$Har.rsd2$periods
+1320/12. # Har Res2 110 Jahre
+pe.trd$Har.rsd3$periods
+351/12  # Har Res3 29 Jahre
+pe.trd$Har.rsd4$periods
+311/12 # Har Res 4 25 Jahre
 #========================= Gemini proposed
 # Decomposition with L = 600 (50 years)
 L = 600 #600
@@ -137,4 +141,5 @@ plt.princip.comp<-principal.comp%>%
 ggsave("Basin_figs/Medi_principal.png") #Basin_figs/Medi_principal.png
 Medi_trd_model<-readRDS("data/Medi_trd_model.rds")
 Medi_trd_model<-Medi_trd_model%>%left_join(principal.comp)%>%rename("resd.dom"=dom4)
+
 Medi_trd_model%>%saveRDS("data/Medi_trd_model.rds")
