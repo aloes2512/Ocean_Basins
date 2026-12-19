@@ -202,6 +202,31 @@ knitr::kable(
   digits = 2
 )
 ```
+Extend the analysis on other basins
+
+```{r}
+#| include: false
+#| echo: false
+#| warning: false
+source("Scripts/20Basin_trds.R")
+
+
+```
+
+`r print(basin_anomalies.1)`
+
+1.  solar locked trend
+
+2.  calculate the polynomial trend with degree 5 and 7  
+
+3.  low-pass filter hr(N/1:10) equivalent to periods > 18 years
+
+4.  mgcv::gam method restricted maximum likelihood "REML"
+
+5.  mgcv::gam with k=40 basis functions
+
+Plots show remarkable differences an similarities
+
 
 
 
